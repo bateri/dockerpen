@@ -4,10 +4,10 @@
 # and macOS.
 #
 # pencere, which dockerpen is built and tested with, is the one in tools/pencere-ref: `make check`
-# fetches it at that commit or release tag and builds its command and its stand-in terminal there
-# (`make pencere`), as it does on a maintainer's machine, so the gate holds dockerpen to the kit it
-# is written for and to nothing else. Moving it is a change of that file, and of dockerpen's page
-# when the kit moved.
+# fetches it at that commit or release tag into ~/.cache/pencere-build/<commit> and builds its
+# command and its stand-in terminal there (`make pencere`), as it does on a maintainer's machine, so
+# the gate holds dockerpen to the kit it is written for and to nothing else. Moving it is a change
+# of that file, and of dockerpen's page when the kit moved.
 name: check
 
 on:

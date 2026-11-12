@@ -8,20 +8,24 @@
 # from one checkout of pencere, PENCERE_SRC, and is built there by `make pencere` and `make
 # fake-host`, which the steps that need them run first.
 #
-# By default it is pencere at the commit in tools/pencere-ref, fetched into .cache/pencere: the pen
-# is built, tested and released with that pencere and nothing else, on any machine. To work against
-# another checkout, a pencere you are changing, name it; one that is not at tools/pencere-ref is
-# said to be so:
+# By default it is pencere at the commit in tools/pencere-ref, fetched into PENCERE_CACHE (below):
+# the pen is built, tested and released with that pencere and nothing else, on any machine. To work
+# against another checkout, a pencere you are changing, name it; one that is not at tools/pencere-ref
+# is said to be so:
 #
 #   make dev PENCERE_SRC=../pencere
 #
 # `make pencere-pin` moves the pin to the head of pencere's main (REF=<branch, tag or commit> to
 # another).
-.PHONY: pencere-src pencere fake-host pencere-ref pencere-pin runner runners pack dist sums
+.PHONY: pencere-src pencere fake-host pencere-ref pencere-dir pencere-pin runner runners pack dist sums
 
 PENCERE_GIT = https://github.com/bateri/pencere
 PENCERE_REF := $(shell cat tools/pencere-ref)
-PENCERE_CACHE = .cache/pencere
+# Every pen, and every worktree of one, built on the same ref shares one checkout of pencere and its
+# target, in PENCERE_HOME (~/.cache/pencere-build, or under XDG_CACHE_HOME): a folder for each ref,
+# made whole once and never changed after. Cargo locks a target that two builds share.
+PENCERE_HOME ?= $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/pencere-build
+PENCERE_CACHE = $(PENCERE_HOME)/$(PENCERE_REF)
 PENCERE_SRC ?= $(PENCERE_CACHE)
 PENCERE ?= $(PENCERE_SRC)/target/release/pencere
 FAKE_HOST ?= $(PENCERE_SRC)/target/release/pencere-fake-host
@@ -33,22 +37,31 @@ RUNNERS ?= dist/runners
 RELEASE_FILE = dist/release/$(NAME)-$(PACKAGE_VERSION)-$(1)
 
 # pencere-src makes PENCERE_SRC ready: fetched at tools/pencere-ref when it is the cache, and said
-# to be off it when it is a checkout of one's own. The cache is one checkout, moved to another
-# commit when the pin moves, so that cargo builds again only what changed.
+# to be off it when it is a checkout of one's own. The fetch is made in a folder of its own and moved
+# to PENCERE_CACHE when it is whole, so that two pens that fetch the same ref together cannot spoil
+# it: the one that is late throws its copy away.
 pencere-src:
-	@if [ "$(PENCERE_SRC)" = "$(PENCERE_CACHE)" ]; then \
-		if [ "$$(cat $(PENCERE_CACHE).ref 2>/dev/null)" != "$(PENCERE_REF)" ]; then \
-			echo "pencere: fetching $(PENCERE_GIT) at $(PENCERE_REF) into $(PENCERE_CACHE)"; \
-			{ test -d "$(PENCERE_CACHE)/.git" || git init -q "$(PENCERE_CACHE)"; } && \
-			git -C "$(PENCERE_CACHE)" fetch -q --depth 1 "$(PENCERE_GIT)" "$(PENCERE_REF)" && \
-			git -C "$(PENCERE_CACHE)" checkout -q --detach --force FETCH_HEAD && \
-			echo "$(PENCERE_REF)" > "$(PENCERE_CACHE).ref" || exit 1; \
+	@ref="$(PENCERE_REF)"; test -n "$$ref" || { echo "pencere: tools/pencere-ref names no pencere"; exit 1; }; \
+	if [ "$(PENCERE_SRC)" = "$(PENCERE_CACHE)" ]; then \
+		if [ ! -f "$(PENCERE_CACHE)/.git/pencere-fetched" ]; then \
+			[ ! -e "$(PENCERE_CACHE)" ] || { echo "pencere: $(PENCERE_CACHE) was not fetched whole: remove it"; exit 1; }; \
+			echo "pencere: fetching $(PENCERE_GIT) at $$ref into $(PENCERE_CACHE)"; \
+			mkdir -p "$(PENCERE_HOME)" && tmp=$$(mktemp -d "$(PENCERE_HOME)/.fetch.XXXXXX") || exit 1; \
+			trap 'rm -rf "$$tmp"' EXIT HUP INT TERM; \
+			git init -q "$$tmp" && \
+			git -C "$$tmp" fetch -q --depth 1 "$(PENCERE_GIT)" "$$ref" && \
+			git -C "$$tmp" checkout -q --detach FETCH_HEAD && \
+			echo "$$ref" > "$$tmp/.git/pencere-fetched" || exit 1; \
+			if [ ! -f "$(PENCERE_CACHE)/.git/pencere-fetched" ]; then \
+				mv "$$tmp" "$(PENCERE_CACHE)" || exit 1; \
+				rm -rf "$(PENCERE_CACHE)/$${tmp##*/}"; \
+			fi; \
 		fi; \
 	else \
 		head=$$(git -C "$(PENCERE_SRC)" rev-parse HEAD 2>/dev/null); \
-		want=$$(git -C "$(PENCERE_SRC)" rev-parse -q --verify "$(PENCERE_REF)^{commit}" 2>/dev/null); \
+		want=$$(git -C "$(PENCERE_SRC)" rev-parse -q --verify "$$ref^{commit}" 2>/dev/null); \
 		[ -n "$$head" ] && [ "$$head" = "$$want" ] || \
-			echo "pencere: $(PENCERE_SRC) is at $${head:-no commit}, not at $(PENCERE_REF) (tools/pencere-ref)"; \
+			echo "pencere: $(PENCERE_SRC) is at $${head:-no commit}, not at $$ref (tools/pencere-ref)"; \
 	fi
 
 # pencere builds the `pencere` command in PENCERE_SRC, so that it is what its prelude is.
@@ -64,6 +77,10 @@ fake-host: pencere-src
 # pencere-ref says which pencere tools/pencere-ref takes.
 pencere-ref:
 	@echo "$(PENCERE_REF)"
+
+# pencere-dir says where the checkout of that pencere and its target are, fetched yet or not.
+pencere-dir:
+	@echo "$(PENCERE_CACHE)"
 
 # pencere-pin writes into tools/pencere-ref the commit that REF (a branch, a tag or a whole commit
 # of pencere; main if none) is at, whole: the pin is always a commit, which a branch is not.

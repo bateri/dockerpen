@@ -39,8 +39,8 @@ needs:
   whoever has the file can release as dockerpen, so it is never committed and never on a machine
   that builds in a workflow, and it has a copy somewhere safe. A release signed with another key
   is a release bateri asks its people about.
-- A `pencere` command that has `dist`, the one `tools/pencere-ref` names: `make pencere` builds it
-  (`PENCERE` names another).
+- A `pencere` command that has `dist`, the one `tools/pencere-ref` names: `make pencere` builds it, in the
+  folder the pens share for that commit (`make pencere-dir` says where; `PENCERE` names another).
 
 The files are built on the maintainer's machine and not by a workflow: an executable that a
 workflow built is one that a pushed tag changes without a maintainer's decision. CI runs the gate

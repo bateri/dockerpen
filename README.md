@@ -165,9 +165,10 @@ of an image to pull are all that field: what it says is what the list on show is
 You need Node 22 (for the tests and the release tools only: dockerpen has no Node in it),
 [StyLua](https://github.com/JohnnyMorganz/StyLua) (`cargo install stylua --locked --features luau`),
 git and Rust: dockerpen is built and tested with [pencere](https://github.com/bateri/pencere) at the
-commit or release tag in `tools/pencere-ref`, which `make` fetches into `.cache/pencere` and builds
-there the first time it needs it (its `pencere` command, the runner of the program, and the
-stand-in terminal the tests play dockerpen in).
+commit or release tag in `tools/pencere-ref`, which `make` fetches into
+`~/.cache/pencere-build/<commit>` (`make pencere-dir` says where) and builds there the first time it
+needs it (its `pencere` command, the runner of the program, and the stand-in terminal the tests play
+dockerpen in). Every pen and worktree on the same commit shares that checkout and build.
 
 ```sh
 git clone https://github.com/bateri/dockerpen && cd dockerpen
