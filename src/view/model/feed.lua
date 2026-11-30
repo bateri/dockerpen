@@ -11,7 +11,9 @@ local toast = model_toast.toast
 
 -- ---- the containers, as the program tells them -----------------------------------------------------
 
-local function sync_containers(list)
+-- `real`: whether the list is the engine's list of what there is. A list that came empty with a failure
+-- is not: Docker is away, and the container whose detail is open has not gone with it.
+local function sync_containers(list, real)
 	S.containers = list
 	S.by_id = {}
 	for _, c in ipairs(list) do
@@ -22,7 +24,7 @@ local function sync_containers(list)
 			S.marks.containers[id] = nil
 		end
 	end
-	if S.open and S.by_id[S.open] == nil then
+	if real and S.open and S.by_id[S.open] == nil then
 		S.open = nil
 		S.focus = "list"
 	end
@@ -35,7 +37,9 @@ local function on_containers(value)
 	S.known = true
 	S.engine = value.engine or S.engine
 	S.failure = value.failure
-	sync_containers(value.containers or {})
+	local list = value.containers or {}
+	local real = not (value.failure and #list == 0)
+	sync_containers(list, real)
 	-- The first time the page sees the containers, the projects with nothing running are folded away.
 	if not S.folded_known and #S.containers > 0 then
 		S.folded_known = true
@@ -52,7 +56,9 @@ local function on_containers(value)
 			end
 		end
 	end
-	keep_cursor("containers")
+	if real then
+		keep_cursor("containers")
+	end
 	S.reveal = false
 	if S.failure and not was then
 		-- Said once, where the person is, however far from the list.

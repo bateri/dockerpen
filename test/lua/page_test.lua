@@ -1462,6 +1462,76 @@ t.test("what the page was left is put back as far as it can be trusted", functio
 	t.has(page_texts(nothing), "5 running · 7 total", "a value that is not a package is none")
 end)
 
+t.test("a table the page was left is taken a field at a time", function()
+	local first = opened()
+	first:key("2")
+	first:answer("images", { images = IMAGES })
+	first:render(1300, 760, 102)
+	first:key("down")
+	local image = first:held().cursor.images
+	t.ok(image, "the cursor is on a row of the images")
+	local again = opened({
+		library = {
+			held = {
+				section = "images",
+				folded = { blog = false, shop = "yes", count = 3, nested = { true } },
+				folded_known = true,
+				cursor = { images = image, nowhere = "x", volumes = { image }, networks = 5 },
+			},
+		},
+	})
+	again:answer("images", { images = IMAGES })
+	again:render(1300, 760, 103)
+	local held = again:held()
+	t.eq(held.folded, { blog = false }, "of the folds, the projects with a true or a false")
+	t.eq(held.cursor.images, image, "the row of a section that is one of the page's")
+	t.eq(held.cursor.nowhere, nil, "and not a section that is not")
+	t.eq(held.cursor.volumes, nil, "nor a section with something other than a row's id")
+	t.eq(held.cursor.networks, nil)
+end)
+
+t.test(
+	"a list that came empty with a failure leaves the place where it was, one that came without the container does not",
+	function()
+		local k = opened()
+		k:key("down")
+		k:key("down")
+		k:key("enter")
+		k:render(1300, 760, 102)
+		local held = k:held()
+		t.ok(held.detail, "a detail is open")
+		t.ok(held.cursor.containers, "and the cursor is on a row")
+		k:push("containers", { containers = {}, failure = { code = "engine-down", message = "gone" } })
+		k:render(1300, 760, 103)
+		t.eq(k:held().detail, held.detail, "Docker going away does not close the detail")
+		t.eq(k:held().cursor.containers, held.cursor.containers, "nor take the cursor from its row")
+		local again = kit.start(PRELUDE, PAGE, { library = k:left() })
+		again:render(1300, 760, 104)
+		again:answer("boot", data.boot)
+		again:render(1300, 760, 104.5)
+		again:push("containers", { containers = {}, failure = { code = "engine-down", message = "gone" } })
+		again:render(1300, 760, 105)
+		t.eq(
+			again:held().detail,
+			held.detail,
+			"a page that starts while Docker starts again keeps the detail it was left"
+		)
+		t.eq(again:held().cursor.containers, held.cursor.containers)
+		again:push("containers", { containers = data.shop(), engine = data.engine })
+		again:render(1300, 760, 106)
+		t.eq(again:held().detail, held.detail, "and it is open when the containers are back")
+		local others = {}
+		for _, c in ipairs(data.shop()) do
+			if c.id ~= held.detail then
+				others[#others + 1] = c
+			end
+		end
+		again:push("containers", { containers = others, engine = data.engine })
+		again:render(1300, 760, 107)
+		t.eq(again:held().detail, nil, "a list that has not the container closes it")
+	end
+)
+
 t.test(
 	"after the page failed the person's place is not put back, nor left again, but whether a log has its times is",
 	function()

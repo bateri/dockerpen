@@ -145,7 +145,7 @@ function screens.activity(width)
 		local el = b.div():row():items_center():gap(10):h(SIZE.row):px(8):rounded(6):press(id):no_shrink()
 		local level = glow(id, over)
 		if cursor then
-			chosen(el, true)
+			chosen(el, true, 8)
 		elseif level > 0 then
 			el:bg(alpha("foreground", 0.06 * level))
 		end

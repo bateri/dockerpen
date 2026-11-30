@@ -49,7 +49,7 @@ end
 function table_part.row(tracks, id, cursor, level, marked_on)
 	local el = b.div():grid(tracks):gap_x(10):items_center():h(SIZE.row):px(8):rounded(6):press(id):no_shrink()
 	if cursor then
-		chosen(el, true)
+		chosen(el, true, 8)
 	elseif marked_on then
 		el:bg(alpha("accent", 0.09))
 	elseif level > 0 then

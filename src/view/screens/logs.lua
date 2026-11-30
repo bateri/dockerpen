@@ -7,6 +7,7 @@ local model_log = require("../model/log")
 local model_state = require("../model/state")
 local parts_ui = require("../parts/ui")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside = lib_kit.inside
 local ansi = lib_ansi.ansi
 local fmt = lib_fmt.fmt
 local LOG_BAR_ONE_LINE, LOG_MOST, SIZE = lib_sizes.LOG_BAR_ONE_LINE, lib_sizes.LOG_MOST, lib_sizes.SIZE
@@ -204,7 +205,9 @@ local function switch(id, label, on)
 	if on then
 		track:bg("accent"):justify_end()
 	else
-		track:bg("raised2"):border(1, "border")
+		-- (The line takes room in the track: the knob has that much the less at its side, so that it stands
+		-- where it does when the line is not there.)
+		track:px(inside(2)):bg("raised2"):border(1, "border")
 	end
 	track:child(b.div():size(10, 10):rounded(5):bg(on and "background" or "dim"))
 	return b.div()

@@ -122,11 +122,25 @@ local function restore(was, failed)
 	if type(was.group) == "boolean" then
 		S.group = was.group
 	end
+	-- (A table that came back is taken a field at a time: a project's name with a true or a false, and a
+	-- section of the page with the id of a row, and nothing else of what it holds.)
 	if type(was.folded) == "table" and was.folded_known == true then
-		S.folded, S.folded_known = was.folded, true
+		local kept = {}
+		for key, value in pairs(was.folded) do
+			if type(key) == "string" and type(value) == "boolean" then
+				kept[key] = value
+			end
+		end
+		S.folded, S.folded_known = kept, true
 	end
 	if type(was.cursor) == "table" then
-		S.cursor = was.cursor
+		local kept = {}
+		for _, section in ipairs(SECTIONS) do
+			if type(was.cursor[section.id]) == "string" then
+				kept[section.id] = was.cursor[section.id]
+			end
+		end
+		S.cursor = kept
 	end
 	if type(was.detail) == "string" then
 		S.open, S.focus = was.detail, "detail"

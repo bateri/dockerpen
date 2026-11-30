@@ -251,7 +251,8 @@ function rail.strip()
 		local el = b.div():press(id):row():items_center():gap(6):h(26):px(8):rounded(6)
 		local level = glow(id, hovered(id) and not active)
 		if active then
-			el:bg(alpha("accent", 0.13)):border(1, alpha("accent", 0.24))
+			-- (The line takes room in it: it has that much the less at its sides, as the others' places stay.)
+			el:px(inside(8)):bg(alpha("accent", 0.13)):border(1, alpha("accent", 0.24))
 		elseif level > 0 then
 			el:bg(alpha("foreground", 0.06 * level))
 		end

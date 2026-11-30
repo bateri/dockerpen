@@ -114,8 +114,13 @@ local function blend(from, to, level)
 	return b.mix(from, to, level)
 end
 
--- What is chosen: the accent at an eighth, with a line of it round (`strong`: the keys are here).
-local function chosen(el, strong)
+-- What is chosen: the accent at an eighth, with a line of it round (`strong`: the keys are here). `px` is
+-- the room the box has at its sides when it has no line: the line takes room in it where the kit counts it
+-- in the box, and the box has that much the less, so that what it holds stays where it was.
+local function chosen(el, strong, px)
+	if px then
+		el:px(inside(px))
+	end
 	return el:bg(alpha("accent", 0.13)):border(1, alpha("accent", strong and 0.55 or 0.3))
 end
 
@@ -550,7 +555,9 @@ function P.segmented(prefix, options, current, seg_px)
 		seg:role("tab"):selected(active)
 		local level = glow(id, hovered(id) and not active)
 		if active then
-			seg:bg("raised2"):border(1, alpha("border", 0.8))
+			-- (The line the one that is on has takes room in it: it has that much the less at its sides, so that
+			-- the others stay where they are as the choice moves.)
+			seg:px(inside(seg_px or 9)):bg("raised2"):border(1, alpha("border", 0.8))
 		elseif level > 0 then
 			seg:bg(alpha("foreground", 0.05 * level))
 		end

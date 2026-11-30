@@ -10,6 +10,7 @@ local model_state = require("../model/state")
 local parts_toolbar = require("../parts/toolbar")
 local parts_ui = require("../parts/ui")
 local alpha, b = lib_kit.alpha, lib_kit.b
+local inside = lib_kit.inside
 local fmt = lib_fmt.fmt
 local LIST_MEDIUM, LIST_NARROW, LIST_WIDE, SIZE =
 	lib_sizes.LIST_MEDIUM, lib_sizes.LIST_NARROW, lib_sizes.LIST_WIDE, lib_sizes.SIZE
@@ -97,10 +98,12 @@ end
 -- The look of a row that has the cursor, the pointer, or a mark.
 local function frame_of(el, cursor, level, marked_on)
 	if cursor then
+		-- (The line takes room in the row: it has that much the less at its sides, so that its cells stand
+		-- where they do in the rows that have none.)
 		if S.focus == "list" then
-			chosen(el, true)
+			chosen(el, true, 8)
 		else
-			el:bg(alpha("foreground", 0.07)):border(1, alpha("border", 0.9))
+			el:px(inside(8)):bg(alpha("foreground", 0.07)):border(1, alpha("border", 0.9))
 		end
 	elseif marked_on then
 		el:bg(alpha("accent", 0.09))
