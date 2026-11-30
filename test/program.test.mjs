@@ -114,7 +114,7 @@ test("the page is shown the view and the program says what it is", () => {
   assert.match(told.log, /view: icons png 32x32 dark,png 64x64 dark,png 32x32 light,png 64x64 light/);
   const [boot] = told.calls.boot;
   assert.equal(boot.handoff, true);
-  assert.equal(boot.ui, null);
+  assert.equal("ui" in boot, false, "what the page keeps of itself is the program library's, not boot's");
   assert.equal(boot.section, null);
   assert.match(boot.version, /^\d+\.\d+\.\d+/);
   assert.ok(Math.abs(boot.time - Date.now() / 1000) < 60, "the time of day, for a page that has no clock");
@@ -126,10 +126,21 @@ test("the command line says what the view opens on, once", () => {
   assert.equal(told.calls.boot[0].section, "images");
 });
 
-test("what the page keeps of itself is held for the next view", () => {
-  const ui = { section: "images", detail: ID("a") };
-  const told = pane({ calls: [["ui", { ui }], ["boot"]] });
-  assert.deepEqual(told.calls.boot[0].ui, ui);
+test("what the page keeps of itself is held for the view that starts again", () => {
+  const value = { section: "images", detail: ID("a"), tab: "logs" };
+  const told = pane({
+    calls: [["pencere.kept", {}], ["pencere.keep", { value }]],
+    then: ["--then", "restart"],
+  });
+  const kept = told.calls["pencere.kept"];
+  assert.equal(kept.length, 2, told.log);
+  assert.deepEqual(kept[0], { value: null }, "nothing was left before the first view");
+  assert.deepEqual(kept[1], { value }, "the view that starts again is given back what the page left");
+});
+
+test("the program has no call for the page's state of its own", () => {
+  const told = pane({ calls: [["ui", { ui: { section: "images" } }]] });
+  assert.equal(told.errors.ui?.[0]?.code, "not-found", told.log);
 });
 
 test("a call is checked before it is run", () => {
@@ -671,10 +682,12 @@ test("the log can have the pane too", () => {
 });
 
 test("what the page keeps of itself crosses the hand-off", () => {
-  const ui = { section: "containers", detail: ID("a"), tab: "logs" };
+  const value = { section: "containers", detail: ID("a"), tab: "logs" };
   const told = pane({
-    calls: [["ui", { ui }], ["handoff", { kind: "shell", id: ID("a") }], ["boot"]],
+    calls: [["pencere.kept", {}], ["pencere.keep", { value }], ["handoff", { kind: "shell", id: ID("a") }], ["boot"]],
     then: ["--on-view", "2", "--then", "interrupt"],
   });
-  assert.deepEqual(told.calls.boot.at(-1).ui, ui);
+  const kept = told.calls["pencere.kept"];
+  assert.deepEqual(kept[0], { value: null }, "the first view was left nothing");
+  assert.deepEqual(kept.at(-1), { value }, "the view the shell gives the pane back to is given back what the page left");
 });

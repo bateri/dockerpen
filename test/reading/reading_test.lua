@@ -156,7 +156,6 @@ local function open(options)
 			system = { usage = USAGE, engine = data.engine },
 			image_layers = { layers = { { id = "", created_by = "RUN apk add curl", size = 91700000, comment = "" } } },
 			volume_sizes = { sizes = { ["shop_db-data"] = 236000000 } },
-			ui = {},
 			act = { outcomes = {} },
 		},
 	})

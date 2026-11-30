@@ -1,6 +1,6 @@
 -- What the program holds. A view that is closed and shown again (a shell had the pane) or that the
 -- terminal starts anew finds all of it here: the engine's events and what was made of them, the
--- containers, the readings of the last two minutes, the jobs, and where the view was.
+-- containers, the readings of the last two minutes and the jobs.
 
 local pencere = require("pencere")
 local time = pencere.time
@@ -42,8 +42,6 @@ function M.new(options)
 	self.jobs = jobs.new(function()
 		self.volume_sizes = nil
 	end)
-	-- Where the view was: kept for the next view, which asks for it at the start.
-	self.ui = nil
 	self.section = options.section
 	self.focus = options.focus
 	-- Set by terminal/: the way to give the pane to a command, and what became of the last time.

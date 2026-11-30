@@ -282,10 +282,30 @@ end
 local Kit = {}
 Kit.__index = Kit
 
--- A kit with the page at `page_path` started in it.
-function M.start(prelude_dir, page_path)
-	local self =
-		setmetatable({ sent = {}, taken = 0, hit_id = nil, extents = {}, bounds_of = {}, offsets = {}, asks = {} }, Kit)
+-- A kit with the page at `page_path` started in it. `options.library` is what the library of the program
+-- holds from a page that was before this one (`Kit:left`: the program runs on while the terminal starts the
+-- page again), and `options.manual` leaves the library to say when it answers (`Kit:answer_library`).
+function M.start(prelude_dir, page_path, options)
+	options = options or {}
+	local before = options.library or {}
+	local self = setmetatable({
+		sent = {},
+		taken = 0,
+		hit_id = nil,
+		extents = {},
+		bounds_of = {},
+		offsets = {},
+		asks = {},
+		-- The library's memory of the page: one value, whether the view asked for it, and how far in `sent`
+		-- the library has answered.
+		library = {
+			held = before.held,
+			failed = before.failed == true,
+			asked = false,
+			served = 0,
+			manual = options.manual,
+		},
+	}, Kit)
 	-- What the host gives the interpreter, before the prelude takes it over.
 	local globals = {
 		send = function(text)
@@ -363,6 +383,7 @@ function Kit:render(width, height, now)
 	self.now = now or self.now or 100
 	local root, animating, wake = self.entry.render(width or 1200, height or 700, self.now, false)
 	self.root = root
+	self:serve_library()
 	return root, animating, wake
 end
 
@@ -374,7 +395,63 @@ end
 
 function Kit:event(event)
 	event.mods = event.mods or {}
-	return self.entry.handle(event)
+	local reply = self.entry.handle(event)
+	self:serve_library()
+	return reply
+end
+
+-- The library of the program answers the pair a page leaves its memory with, `pencere.kept` and
+-- `pencere.keep`, as the library does (the program has no part in it): it holds one value, gives it back
+-- with `failed` where the page failed and was shown again, and takes no value from a view that has not asked
+-- for it (`not-read`). What the page said since the last time is answered now, apart from the sending, after
+-- the page's event or frame: the answer comes later, as it does between processes. Done after every frame
+-- and event unless the kit was started `manual`, where only `Kit:answer_library` does it.
+function Kit:serve_library(now)
+	local library = self.library
+	if library.manual and not now then
+		return
+	end
+	local index = library.served + 1
+	while index <= #self.sent do
+		local message = pencere.json.decode(self.sent[index])
+		library.served = index
+		local call = message.call
+		if call and call.method == "pencere.kept" then
+			library.asked = true
+			local result = library.held == nil and pencere.json.decode('{"value":null}') or { value = library.held }
+			if library.failed then
+				result.failed = true
+			end
+			self.entry.message(pencere.json.encode({ response = { id = call.id, result = result } }))
+		elseif call and call.method == "pencere.keep" then
+			if library.asked then
+				library.held = call.params.value
+				self.entry.message(pencere.json.encode({ response = { id = call.id, result = {} } }))
+			else
+				self.entry.message(pencere.json.encode({
+					response = { id = call.id, error = { code = "not-read", message = "the view has not asked" } },
+				}))
+			end
+		end
+		index = index + 1
+	end
+end
+
+-- Answers what the page has said to the library, now, for a kit started `manual`.
+function Kit:answer_library()
+	self:serve_library(true)
+end
+
+-- What the library holds of the page.
+function Kit:held()
+	return self.library.held
+end
+
+-- What the library holds when the terminal starts the page again and the program runs on (and `failed`
+-- where the page had failed and the program shows it again): for the `options.library` of the kit of the
+-- next page.
+function Kit:left(failed)
+	return { held = self.library.held, failed = failed == true }
 end
 
 -- The host has the box `id` at `x` across and `y` down (nil: where it is), within its reach.

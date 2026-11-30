@@ -1,7 +1,7 @@
--- The calls about the program and the view's own state: `boot` (what the view shows first: where it
--- was, and what became of the last hand-off), `ui` (where the view is, kept for the next view) and
--- `handoff` (the pane given to a shell in a container, or to its log, which gives it back when it
--- ends).
+-- The calls about the program and the pane: `boot` (what the view shows first, and what became of the
+-- last hand-off) and `handoff` (the pane given to a shell in a container, or to its log, which gives it
+-- back when it ends). What the page keeps of itself for a view that starts again is not here: the
+-- program's library holds it (`pencere.kept`, `pencere.keep`).
 --
 -- This is api/'s: the files of api/ know the page; docker/, state/ and terminal/ do not.
 
@@ -13,10 +13,6 @@ local params = require("api.params")
 local version = require("version")
 
 local M = {}
-
--- What the page keeps of itself between views: its section, the container it is on, its filters.
--- The program does not read it, and holds it only as large as one message allows.
-local ui_state = params.object({ ui = params.any() })
 
 -- What a failed hand-off is told as: the words for the person.
 local HANDOFF_FAILED = {
@@ -44,7 +40,6 @@ function M.calls(session)
 			time = time.now(),
 			hostname = pencere.os.hostname(),
 			remote = present(env.get("SSH_CONNECTION")) or present(env.get("SSH_TTY")),
-			ui = session.ui or json.null,
 			handoff = session.desk ~= nil,
 			section = section or json.null,
 			focus = focus or json.null,
@@ -62,12 +57,6 @@ function M.calls(session)
 			boot.handoff_failed = HANDOFF_FAILED[failed] or failed
 		end
 		return boot
-	end)
-
-	-- Where the page is, kept for the next view.
-	calls.ui = call.new(ui_state, function(args)
-		session.ui = args.ui
-		return json.object()
 	end)
 
 	-- Hands the pane to a shell in a container, or to its log as it comes.

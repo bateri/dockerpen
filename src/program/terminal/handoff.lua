@@ -1,7 +1,7 @@
 -- The pane given away and taken back. When the person asks for a shell in a container (or for its
 -- log as it comes) the program closes the view, runs the command in the terminal, and the view is
--- shown again where it was when the command ends; what the page keeps of itself is the program's
--- (`state/`), so it crosses that gap.
+-- shown again where it was when the command ends; what the page keeps of itself is held by the
+-- program's library (`pencere.keep`), so it crosses that gap.
 --
 -- Plain values in and out: this file knows nothing of the page. How the command ended, and a
 -- hand-off the terminal could not make, are left in the session (`returned`, `handoff_failed`) as

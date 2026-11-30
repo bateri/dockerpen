@@ -10,10 +10,11 @@ local data = require("data")
 local PRELUDE = pencere.env.get("PENCERE_PRELUDE")
 local PAGE = pencere.env.get("DOCKERPEN_PAGE")
 
--- The page, started, booted by a program that says `boot` and lists the shop's containers.
+-- The page, started, booted by a program that says `boot` and lists the shop's containers. `options.library`
+-- is what the program's library holds of a page that was before this one (`Kit:left`).
 local function opened(options)
 	options = options or {}
-	local k = kit.start(PRELUDE, PAGE)
+	local k = kit.start(PRELUDE, PAGE, { library = options.library })
 	k:render(options.width or 1300, options.height or 760, 100)
 	k:answer("boot", options.boot or data.boot)
 	k:render(options.width or 1300, options.height or 760, 100.5)
@@ -35,6 +36,7 @@ t.test("the page asks its program what it is, then listens to what changes", fun
 	local k = kit.start(PRELUDE, PAGE)
 	k:render(1300, 760, 100)
 	t.eq(#k:calls_of("boot"), 1)
+	t.eq(#k:calls_of("pencere.kept"), 1, "and what it left its program, once")
 	k:answer("boot", data.boot)
 	k:render(1300, 760, 100.5)
 	for _, topic in ipairs({ "containers", "events", "jobs", "stats" }) do
@@ -1336,31 +1338,208 @@ end)
 
 -- ---- the page keeps itself ------------------------------------------------------------------------------------
 
-t.test("where the person is is kept in the program, and found again", function()
+-- The terminal starts the page again while the program runs on: a new page over what the program's library
+-- holds of the page that was. `options.failed`: the page failed, and the program shows it again.
+local function started_again(k, options)
+	options = options or {}
+	options.library = k:left(options.failed)
+	return opened(options)
+end
+
+t.test("where the person is is left with the program's library, and found again when the page starts again", function()
 	local k = opened()
+	k:click("row:group:blog")
+	k:click("sorth:cpu")
+	k:key("f")
+	k:key("f")
+	k:key("f")
+	k:key("P")
+	k:key("down")
 	k:key("down")
 	k:key("enter")
 	k:key("l")
-	local kept
-	for _, message in ipairs(k:all_told()) do
-		if message.call and message.call.method == "ui" then
-			kept = message.call.params.ui
-		end
-	end
-	t.eq(kept.section, "containers")
-	t.eq(kept.detail, data.id("a"))
-	t.eq(kept.tab, "logs")
+	k:key("t")
+	k:render(1300, 760, 102)
+	local held = k:held()
+	t.eq(held.section, "containers")
+	t.eq(held.filter, "issues")
+	t.eq(held.sort, "cpu")
+	t.eq(held.group, false)
+	t.eq(held.folded.blog, false, "the project the person opened")
+	t.eq(held.tab, "logs")
+	t.eq(held.timestamps, true)
+	t.eq(held.detail, k:last_call("detail").params.id, "the container whose detail is open")
+	t.ok(held.cursor.containers, "and the row the cursor is on")
+	local again = started_again(k)
+	again:render(1300, 760, 103)
+	t.has(page_texts(again), "follow", "the detail is open on its logs, as it was left")
+	t.eq(again:held(), held, "what the new page holds is what the old one left")
+	t.eq(#again:calls_of("pencere.keep"), 0, "and it left nothing, for it was not changed")
+end)
+
+t.test("the section the person is in is put back", function()
+	local k = opened()
+	k:key("2")
+	k:answer("images", { images = IMAGES })
+	k:render(1300, 760, 102)
+	t.eq(k:held().section, "images")
+	local again = started_again(k)
+	again:answer("images", { images = IMAGES })
+	again:render(1300, 760, 103)
+	t.has(page_texts(again), "3 images · 1.3 GB", "the images are on show")
+	t.eq(again:held().section, "images")
+end)
+
+t.test("what is folded and what is not, and the filter of the list, are put back", function()
+	local k = opened()
+	t.lacks(page_texts(k), "site", "a project that does not run is folded away on the first start")
+	k:click("row:group:blog")
+	k:key("f")
+	k:key("f")
+	k:key("f")
+	k:render(1300, 760, 102)
+	t.lacks(page_texts(k), "web", "Issues is the filter on")
+	local again = started_again(k)
+	again:render(1300, 760, 103)
+	t.lacks(page_texts(again), "web", "the filter is on again")
+	t.has(page_texts(again), "mailer")
+	t.eq(again:held().filter, "issues")
+	local third = started_again(opened())
+	third:render(1300, 760, 103)
+	t.has(page_texts(third), "web", "a page left alone starts with every container")
+	t.lacks(page_texts(third), "site", "and the first folds")
+	local unfolded = opened()
+	unfolded:click("row:group:blog")
+	local fourth = started_again(unfolded)
+	fourth:render(1300, 760, 103)
+	t.has(page_texts(fourth), "site", "the project the person opened stays open")
+end)
+
+t.test("the page leaves its memory only when something changed", function()
+	local k = opened()
+	local count = #k:calls_of("pencere.keep")
+	t.ok(count >= 1, "what the page is on is left once it is up")
+	k:key("?")
+	k:key("escape")
+	k:event({ type = "move", x = 10, y = 10 })
+	k:render(1300, 760, 102)
+	t.eq(#k:calls_of("pencere.keep"), count, "the help, and the pointer, that change nothing of it leave nothing")
+	k:key("f")
+	t.eq(#k:calls_of("pencere.keep"), count + 1, "a filter changed is left")
+end)
+
+t.test("what the page was left is put back as far as it can be trusted", function()
+	local gone = data.id("9")
 	local again = opened({
-		boot = {
-			version = "0.2.1",
-			time = 1792925800,
-			hostname = "mac",
-			handoff = true,
-			ui = kept,
+		library = {
+			held = {
+				section = "nowhere",
+				tab = 4,
+				filter = "all but one",
+				sort = "badly",
+				group = "yes",
+				folded = "all",
+				folded_known = true,
+				cursor = 3,
+				detail = gone,
+				timestamps = "on",
+			},
 		},
 	})
 	again:render(1300, 760, 103)
-	t.has(page_texts(again), "follow", "the detail is open on its logs, as it was left")
+	local texts = page_texts(again)
+	t.has(texts, "5 running · 7 total", "the containers are listed, and the filter is All")
+	t.lacks(texts, "Overview", "no detail is open for a container that is not there")
+	local held = again:held()
+	t.eq(held.section, "containers")
+	t.eq(held.filter, "all")
+	t.eq(held.sort, "name")
+	t.eq(held.group, true)
+	t.eq(held.detail, nil)
+	t.eq(held.tab, "overview")
+	local nothing = opened({ library = { held = 7 } })
+	nothing:render(1300, 760, 103)
+	t.has(page_texts(nothing), "5 running · 7 total", "a value that is not a package is none")
+end)
+
+t.test(
+	"after the page failed the person's place is not put back, nor left again, but whether a log has its times is",
+	function()
+		local k = opened()
+		k:click("sorth:cpu")
+		k:key("P")
+		k:key("f")
+		k:key("f")
+		k:key("f")
+		k:key("down")
+		k:key("down")
+		k:key("enter")
+		k:key("l")
+		k:key("t")
+		k:render(1300, 760, 102)
+		local was = k:held()
+		t.eq(was.filter, "issues")
+		t.ok(was.detail, "the detail was open")
+		local again = started_again(k, { failed = true })
+		again:render(1300, 760, 103)
+		local texts = page_texts(again)
+		t.lacks(texts, "follow", "the detail is not open")
+		t.lacks(texts, "Overview")
+		t.has(texts, "web", "the filter is All, and the list is grouped")
+		local held = again:held()
+		t.eq(held.detail, nil, "what the program holds of the place is empty at once, without an event")
+		t.eq(held.filter, "all")
+		t.eq(held.tab, "overview")
+		t.eq(held.section, "containers")
+		t.eq(held.folded, was.folded, "the folds are the first start's, as the page makes them")
+		t.ok(held.cursor.containers ~= was.cursor.containers, "the cursor is where a first start puts it")
+		t.eq(held.sort, "name", "the list is sorted as a first start sorts it")
+		t.eq(held.group, true, "and grouped")
+		t.eq(held.timestamps, true, "but whether a log has its times is put back")
+		local third = started_again(again)
+		third:render(1300, 760, 104)
+		t.lacks(page_texts(third), "follow", "the next start puts back no detail either")
+		t.eq(third:held().detail, nil)
+	end
+)
+
+t.test("the page is not on until the program has said what it is and its library what the page left", function()
+	local function waiting()
+		local k = kit.start(PRELUDE, PAGE, { manual = true })
+		k:render(1300, 760, 100)
+		return k
+	end
+	local k = waiting()
+	k:answer("boot", data.boot)
+	k:render(1300, 760, 100.5)
+	t.ok(not k:subscribed("containers"), "the program has answered, and the library has not")
+	k:key("f")
+	t.eq(#k:calls_of("pencere.keep"), 0, "nothing is left before the library has given back what it holds")
+	k:answer_library()
+	k:render(1300, 760, 101)
+	t.ok(k:subscribed("containers"), "both have answered")
+	local m = waiting()
+	m:answer_library()
+	m:render(1300, 760, 100.5)
+	t.ok(not m:subscribed("containers"), "the library has answered, and the program has not")
+	m:key("f")
+	t.eq(#m:calls_of("pencere.keep"), 0)
+	m:answer("boot", data.boot)
+	m:render(1300, 760, 101)
+	t.ok(m:subscribed("containers"), "both have answered")
+	t.ok(#m:calls_of("pencere.keep") >= 1, "and what the page is on is left")
+	t.eq(#m:calls_of("boot"), 1, "the program is asked what it is once")
+end)
+
+t.test("the page that does not hear its library's answer goes on, and leaves nothing", function()
+	local k = kit.start(PRELUDE, PAGE, { manual = true })
+	k:render(1300, 760, 100)
+	k:answer("boot", data.boot)
+	k:fail("pencere.kept", "not-found", "no such call")
+	k:render(1300, 760, 101)
+	t.ok(k:subscribed("containers"), "a program with no such call is a program with nothing kept")
+	k:key("f")
+	t.eq(#k:calls_of("pencere.keep"), 0)
 end)
 
 t.test("a name on the command line finds its container, by name, service or the start of its id", function()

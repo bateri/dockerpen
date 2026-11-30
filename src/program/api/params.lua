@@ -166,14 +166,6 @@ function M.some(schema, most)
 	end
 end
 
--- Any value: a place the page keeps what the program only holds for it. Its size is bounded by
--- the message it arrived in.
-function M.any()
-	return function(value)
-		return value
-	end
-end
-
 function M.object(shape)
 	local keys = {}
 	for key in pairs(shape) do

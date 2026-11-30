@@ -6,6 +6,7 @@ if not needs.met() then
 	return needs.screen()
 end
 
+local lib_kept = require("./lib/kept")
 local lib_kit = require("./lib/kit")
 local parts_ui = require("./parts/ui")
 local input_keys = require("./input/keys")
@@ -147,20 +148,36 @@ local function build(g)
 	return root
 end
 
-local function on_boot(result, err)
-	if err then
-		toast.say("The program did not start the page: " .. tostring(why(err)), { kind = "error", seconds = 15 })
+-- The page starts when its program has said what it is (`boot`) and the program's library has given back
+-- what the page left it (`lib/kept.lua`): the two are asked together and neither is acted on alone, so
+-- that what is put back goes over a page nobody has used, and nothing is left before then. The answers come
+-- in either order.
+local booted, remembered = nil, nil
+
+-- What a list of containers changes of what the page leaves (the folds a first list makes, the container
+-- whose detail was open going away, the cursor leaving a row that went) is left after the list as it is
+-- after an event.
+local function heard(handler)
+	return function(value)
+		handler(value)
+		persist()
+	end
+end
+
+local function begin()
+	if booted == nil or remembered == nil then
 		return
 	end
+	local result = booted
 	S.ready = true
 	S.hostname, S.remote, S.handoff = result.hostname or "", result.remote == true, result.handoff == true
 	S.clock = result.time and (result.time - S.now) or nil
-	restore(result.ui)
+	restore(remembered.was, remembered.failed)
 	if result.section then
 		S.section = result.section
 	end
 	S.focus_request = result.focus
-	net.watch("containers", "containers", nil, on_containers)
+	net.watch("containers", "containers", nil, heard(on_containers))
 	net.watch("events", "events", nil, on_events)
 	net.watch("jobs", "jobs", nil, on_jobs)
 	local back = result.returned
@@ -179,7 +196,25 @@ local function on_boot(result, err)
 	if result.handoff_failed then
 		toast.say(result.handoff_failed, { kind = "warning" })
 	end
+	-- What the page is on now is left at once: after a failure, the place it did not put back is left empty
+	-- without waiting for an event.
+	persist()
 	bump()
+end
+
+local function on_boot(result, err)
+	if err then
+		toast.say("The program did not start the page: " .. tostring(why(err)), { kind = "error", seconds = 15 })
+		return
+	end
+	booted = result
+	begin()
+end
+
+local function on_kept(was, failed)
+	remembered = { was = was, failed = failed }
+	begin()
+	return true
 end
 
 -- A name on the command line, found among the containers: the cursor goes to it and its detail opens.
@@ -229,6 +264,7 @@ local function render(size, now, reduce_motion)
 	if not started then
 		started = true
 		net.ask("boot", nil, on_boot)
+		lib_kept.read(on_kept)
 	end
 	local toast_at = toast.tidy()
 	tick_reload()

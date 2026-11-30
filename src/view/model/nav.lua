@@ -1,3 +1,4 @@
+local lib_kept = require("../lib/kept")
 local lib_kit = require("../lib/kit")
 local lib_sizes = require("../lib/sizes")
 local lib_virtual = require("../lib/virtual")
@@ -11,7 +12,7 @@ local model_net = require("./net")
 local model_rows = require("./rows")
 local model_state = require("./state")
 local model_toast = require("./toast")
-local b, ui = lib_kit.b, lib_kit.ui
+local ui = lib_kit.ui
 local FILTERS, LOG_TAIL, SECTIONS, SIZE, TABS =
 	lib_sizes.FILTERS, lib_sizes.LOG_TAIL, lib_sizes.SECTIONS, lib_sizes.SIZE, lib_sizes.TABS
 local reveal = lib_virtual.reveal
@@ -66,14 +67,15 @@ local function field_context(g)
 	return "list"
 end
 
--- What the page keeps of itself for the next view, sent to the program when it changed.
-local last_kept = nil
-
+-- What the page leaves with its program's library for when the terminal starts it again, and the page
+-- begins with nothing: where the person is and how the list is set. Left after every event, as the state
+-- stands; `lib/kept.lua` sends it only when it differs from what it left. Nothing is left before the page
+-- has been given back what it left (`S.ready`), or it would write an empty page over it.
 local function persist()
 	if not S.ready then
 		return
 	end
-	local kept = {
+	lib_kept.keep({
 		section = S.section,
 		detail = S.open,
 		tab = S.tab,
@@ -84,16 +86,21 @@ local function persist()
 		folded_known = S.folded_known,
 		cursor = S.cursor,
 		timestamps = L.timestamps,
-	}
-	local text = b.json.encode(kept)
-	if text ~= last_kept then
-		last_kept = text
-		net.ask("ui", { ui = kept }, function() end)
-	end
+	})
 end
 
-local function restore(kept)
-	if type(kept) ~= "table" then
+-- Puts back what the page was left, each field as far as it is one of the page's own. After the page failed
+-- (`failed`: the program shows the view again) only whether a log has its times comes back: it draws nothing
+-- until a log is open. The rest is where the person was and how the list is made, and the failure may have
+-- been in them: the page starts on its first screen and leaves nothing of them from then on.
+local function restore(was, failed)
+	if type(was) ~= "table" then
+		return
+	end
+	if type(was.timestamps) == "boolean" then
+		L.timestamps = was.timestamps
+	end
+	if failed then
 		return
 	end
 	local function one_of(value, list, key)
@@ -104,28 +111,25 @@ local function restore(kept)
 		end
 		return nil
 	end
-	S.section = one_of(kept.section, SECTIONS) or S.section
-	S.tab = one_of(kept.tab, TABS) or S.tab
-	S.filter = one_of(kept.filter, FILTERS) or S.filter
+	S.section = one_of(was.section, SECTIONS) or S.section
+	S.tab = one_of(was.tab, TABS) or S.tab
+	S.filter = one_of(was.filter, FILTERS) or S.filter
 	for _, sort in ipairs(SORTS) do
-		if kept.sort == sort then
+		if was.sort == sort then
 			S.sort = sort
 		end
 	end
-	if type(kept.group) == "boolean" then
-		S.group = kept.group
+	if type(was.group) == "boolean" then
+		S.group = was.group
 	end
-	if type(kept.folded) == "table" and kept.folded_known == true then
-		S.folded, S.folded_known = kept.folded, true
+	if type(was.folded) == "table" and was.folded_known == true then
+		S.folded, S.folded_known = was.folded, true
 	end
-	if type(kept.cursor) == "table" then
-		S.cursor = kept.cursor
+	if type(was.cursor) == "table" then
+		S.cursor = was.cursor
 	end
-	if type(kept.detail) == "string" then
-		S.open, S.focus = kept.detail, "detail"
-	end
-	if type(kept.timestamps) == "boolean" then
-		L.timestamps = kept.timestamps
+	if type(was.detail) == "string" then
+		S.open, S.focus = was.detail, "detail"
 	end
 end
 

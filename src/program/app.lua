@@ -4,8 +4,8 @@
 --
 -- The view hands the pane over when the person asks for a shell in a container (or for its log as it
 -- comes): the program closes the view, runs the command in the terminal, and shows the view again
--- where it was when the command ends. What the page keeps of itself lives in the program, so it
--- crosses that gap.
+-- where it was when the command ends. What the page keeps of itself is held by the program's library
+-- (`pencere.keep`), so it crosses that gap.
 --
 -- This file is the entry and nothing more: it reads the command line, makes the state, wires the
 -- calls and the topics of api/ to `serve`, and ends with the status a shell gives the program. The

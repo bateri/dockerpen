@@ -9,6 +9,8 @@ change what the previous one did.
 
 ### Fixed
 
+- **A page error no longer brings the same screen back.** When the page fails and starts again it opens
+  on the list, not on the container it was showing.
 - A screen reader, and an agent that reads the pane, hear the rail's six icons by name and which
   section is open, which filter is on (Running, Issues) and whether grouping by project and the other
   buttons that stay down are on. They were told by colour and fill alone, so the icons were nameless and
