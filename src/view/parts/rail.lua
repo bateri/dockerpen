@@ -10,6 +10,7 @@ local model_rows = require("../model/rows")
 local model_state = require("../model/state")
 local parts_ui = require("./ui")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside = lib_kit.inside
 local fmt = lib_fmt.fmt
 local icon = lib_icons.icon
 local SECTIONS, SIZE = lib_sizes.SECTIONS, lib_sizes.SIZE
@@ -180,8 +181,14 @@ local function engine_card()
 			running += 1
 		end
 	end
-	local card =
-		b.div():col():gap(6):p(8):rounded(8):bg(alpha("background", 0.55)):border(1, alpha("border", 0.6)):no_shrink()
+	local card = b.div()
+		:col()
+		:gap(6)
+		:p(inside(8))
+		:rounded(8)
+		:bg(alpha("background", 0.55))
+		:border(1, alpha("border", 0.6))
+		:no_shrink()
 	card:child(
 		b.div():row():items_center():gap(7):child(P.halo("success", 7)):child(P.line(engine.name, "dim", SIZE.small))
 	)

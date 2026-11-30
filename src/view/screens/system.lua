@@ -6,6 +6,7 @@ local model_rows = require("../model/rows")
 local model_state = require("../model/state")
 local parts_ui = require("../parts/ui")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside = lib_kit.inside
 local fmt = lib_fmt.fmt
 local SIZE = lib_sizes.SIZE
 local DISK = model_disk.DISK
@@ -47,7 +48,7 @@ function screens.system(width)
 			total += usage[kind.key].size
 			freed += usage[kind.key].reclaimable
 		end
-		local summary = P.card():gap(12):p(14)
+		local summary = P.card():gap(12):p(inside(14))
 		local head = b.div():row():items_center():gap(10)
 		head:child(T("DISK", "quiet", SIZE.tiny + 0.5))
 		head:child(T(fmt.bytes(total), "foreground", 22, 600))
@@ -133,7 +134,7 @@ function screens.system(width)
 		body:child(cards)
 	end
 	if engine then
-		local card = P.card():gap(2):p(14)
+		local card = P.card():gap(2):p(inside(14))
 		card:child(b.div():mb(5):child(T("ENGINE", "quiet", SIZE.tiny + 0.5)))
 		card:child(fact("runs on", engine.name))
 		card:child(fact("docker", engine.version))

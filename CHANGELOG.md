@@ -9,6 +9,8 @@ change what the previous one did.
 
 ### Fixed
 
+- **Cards and boxes are the size they were in the newest bateri.** They grew by two points there, so the last
+  line of a container's overview (its limits) fell below the window.
 - **A page error no longer brings the same screen back.** When the page fails and starts again it opens
   on the list, not on the container it was showing.
 - A screen reader, and an agent that reads the pane, hear the rail's six icons by name and which

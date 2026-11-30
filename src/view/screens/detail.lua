@@ -7,6 +7,7 @@ local model_state = require("../model/state")
 local parts_ui = require("../parts/ui")
 local screens_logs = require("./logs")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside = lib_kit.inside
 local fmt = lib_fmt.fmt
 local ENV_MOST, LABELS_MOST, PROCESSES_MOST, SIZE, TABS =
 	lib_sizes.ENV_MOST, lib_sizes.LABELS_MOST, lib_sizes.PROCESSES_MOST, lib_sizes.SIZE, lib_sizes.TABS
@@ -257,8 +258,8 @@ local function callout(role, text, width)
 		:row()
 		:gap(10)
 		:items_start()
-		:px(12)
-		:py(10)
+		:px(inside(12))
+		:py(inside(10))
 		:rounded(8)
 		:bg(alpha(role, 0.1))
 		:border(1, alpha(role, 0.3))

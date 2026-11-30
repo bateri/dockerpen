@@ -8,6 +8,7 @@ local lib_sizes = require("../lib/sizes")
 local model_containers = require("../model/containers")
 local model_state = require("../model/state")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside, outside = lib_kit.inside, lib_kit.outside
 local icon = lib_icons.icon
 local SIZE, SPARK = lib_sizes.SIZE, lib_sizes.SPARK
 local failed, state_of = model_containers.failed, model_containers.state_of
@@ -464,9 +465,9 @@ function P.nothing(title, hint, mark, width)
 	return col
 end
 
--- A card: a surface a step above the page.
+-- A card: a surface a step above the page, with its border and the room inside it as of old (`inside`).
 function P.card()
-	return b.div():col():gap(2):px(12):py(10):rounded(12):bg("raised1"):border(1, alpha("border", 0.6))
+	return b.div():col():gap(2):px(inside(12)):py(inside(10)):rounded(12):bg("raised1"):border(1, alpha("border", 0.6))
 end
 
 -- The field of the host, or what it says where it is not here. The host's text field has one
@@ -501,7 +502,7 @@ function P.field(active, hint, width, min, wide)
 		b.div()
 			:id("field.ring")
 			:absolute()
-			:inset(-3, -3, -3, -3)
+			:inset(-outside(3), -outside(3), -outside(3), -outside(3))
 			:rounded(9)
 			:border(3, alpha("accent", on and 0.18 or 0))
 			:motion({ seconds = 0.2, color = true })
@@ -532,8 +533,15 @@ end
 -- A segmented control: `options` are `{ id =, label =, count =, tone = }`, `current` the id that is
 -- on, and each one is named `prefix .. id` for a click; `seg_px` the room each has at its sides (9).
 function P.segmented(prefix, options, current, seg_px)
-	local control =
-		b.div():row():items_center():gap(1):p(2):rounded(8):bg("raised1"):border(1, alpha("border", 0.6)):no_shrink()
+	local control = b.div()
+		:row()
+		:items_center()
+		:gap(1)
+		:p(inside(2))
+		:rounded(8)
+		:bg("raised1")
+		:border(1, alpha("border", 0.6))
+		:no_shrink()
 	for _, option in ipairs(options) do
 		local id = prefix .. option.id
 		local active = option.id == current

@@ -7,6 +7,7 @@ local model_dialog = require("../model/dialog")
 local model_state = require("../model/state")
 local parts_ui = require("./ui")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
+local inside = lib_kit.inside
 local SIZE = lib_sizes.SIZE
 local dialog = model_dialog.dialog
 local S = model_state.S
@@ -41,7 +42,7 @@ local function card_of(width)
 	return b.div()
 		:col()
 		:gap(12)
-		:p(18)
+		:p(inside(18))
 		:w(width)
 		:rounded(16)
 		:bg("raised2")
@@ -67,9 +68,20 @@ end
 local function option_row(d, index, option)
 	local on = d.values[option.key]
 	local id = "dialog:option:" .. index
-	local row = b.div():row():items_start():gap(10):px(10):py(9):rounded(8):press(id):no_shrink()
+	-- (The one the cursor is on has a border, which takes room in it: it has that much the less padding,
+	-- so that it is as tall as the others and what it holds stands where it does in them.)
+	local cursor = d.cursor == index and #d.options > 1
+	local row = b.div()
+		:row()
+		:items_start()
+		:gap(10)
+		:px(cursor and inside(10) or 10)
+		:py(cursor and inside(9) or 9)
+		:rounded(8)
+		:press(id)
+		:no_shrink()
 	row:bg(blend("raised1", "raised2", hover_glow(id)))
-	if d.cursor == index and #d.options > 1 then
+	if cursor then
 		row:border(1, alpha("accent", 0.5))
 	end
 	row:child(b.div():pt(1):child(P.check(on)))
@@ -306,9 +318,9 @@ function overlays.toasts()
 			:row()
 			:gap(10)
 			:items_start()
-			:pl(12)
-			:pr(8)
-			:py(10)
+			:pl(inside(12))
+			:pr(inside(8))
+			:py(inside(10))
 			:rounded(12)
 			:bg("raised2")
 			:border(1, alpha("border", 0.7))
@@ -347,7 +359,7 @@ function overlays.jobs()
 	-- What is running is read in the page, which stays (this is no modal layer).
 	local card = b.div()
 		:col()
-		:p(6)
+		:p(inside(6))
 		:rounded(12)
 		:bg("raised2")
 		:border(1, alpha("border", 0.7))
