@@ -6,3 +6,6 @@ fg3e22  dialog "Remove shop-api-1?"
 q4wkd7    button "Also remove anonymous volumes Named volumes are kept either way"
 fdyfb7    button "Cancel esc"
 enh19z    button "Remove ⏎"
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

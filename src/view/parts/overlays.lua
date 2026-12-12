@@ -235,6 +235,7 @@ local HELP = {
 		{
 			{ "Between list and panel", { "tab" } },
 			{ "Previous, next tab", { "[", "]" } },
+			{ "Previous, next tab (the same)", { "8", "9" } },
 			{ "Logs: follow", { "space" } },
 			{ "Logs: timestamps, wrap", { "t", "w" } },
 			{ "Logs: next, previous match", { "n", "N" } },

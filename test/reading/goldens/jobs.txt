@@ -54,3 +54,6 @@ fg3e22  group "Background jobs"
           text "abc: Pull complete"
 fields:
 px62tc  field "Filter by name, image or port" (covered)
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

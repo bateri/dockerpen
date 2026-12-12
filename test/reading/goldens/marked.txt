@@ -60,3 +60,6 @@ vkezc4  button ": commands"
 j6g64y  button "?"
 fields:
 px62tc  field "Filter by name, image or port"
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

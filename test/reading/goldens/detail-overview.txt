@@ -119,3 +119,6 @@ fields:
 px62tc  field "Filter by name, image or port"
 scrolls:
 yx32pq  scroll 0% (at the top)
+commands:
+  "Previous tab of the details" [[, 8]
+  "Next tab of the details" [], 9]

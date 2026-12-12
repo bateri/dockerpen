@@ -14,3 +14,6 @@ psmxf3    button "Unused networks Networks no container is on"
           text "to free"
 fdyfb7    button "Cancel esc"
 enh19z    button "Clean up ⏎"
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

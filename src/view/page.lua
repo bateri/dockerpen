@@ -145,6 +145,18 @@ local function build(g)
 	if S.dialog then
 		root:child(overlays.dialog())
 	end
+	-- The detail's tabs are commands, so that the keys of a keyboard that types `[` and `]` with ⌥ are the
+	-- ones a person presses (the bare `[` is ⌥8 there); `8` and `9`, the caps `[` and `]` are on there, are
+	-- the second pair, plain on every keyboard (the digits 1 to 6 are the sections'). A key typed in a field,
+	-- a dialog, the palette or the sheet of keys is theirs.
+	local tabs_by_key = S.open ~= nil
+		and S.section == "containers"
+		and not S.typing
+		and not S.dialog
+		and not S.palette
+		and not S.help
+	root:command("detail-previous-tab", "Previous tab of the details", { "[", "8" }, tabs_by_key)
+	root:command("detail-next-tab", "Next tab of the details", { "]", "9" }, tabs_by_key)
 	return root
 end
 
@@ -467,7 +479,9 @@ local function handle(event)
 	elseif kind == "command" then
 		-- Done on an element by a screen reader or an agent, as a key or a press would have done it.
 		local cid = event.target and string.match(event.target, "^row:(.*)$")
-		if event.id == "dismiss" and S.palette then
+		if event.id == "detail-previous-tab" or event.id == "detail-next-tab" then
+			result = keys.detail_tab(event.id == "detail-next-tab" and 1 or -1)
+		elseif event.id == "dismiss" and S.palette then
 			model_palette.palette.close()
 			result = true
 		elseif cid and S.by_id[cid] and (event.id == "toggle" or event.id == "restart" or event.id == "logs") then

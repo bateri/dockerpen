@@ -451,7 +451,7 @@ t.test("the log is asked for when the tab is open and not before", function()
 		end
 	end
 	t.eq(sub.params, { id = data.id("a"), tail = 10000 })
-	k:key("[")
+	k:command("detail-previous-tab")
 	k:render(1300, 760, 104)
 	t.ok(not k:subscribed("logs"), "and given up when it is closed")
 end)
@@ -802,8 +802,8 @@ t.test("the environment hides what looks secret until it is asked for", function
 	k:key("enter")
 	k:render(1300, 760, 102)
 	k:answer("detail", data.detail)
-	k:key("]")
-	k:key("]")
+	k:command("detail-next-tab")
+	k:command("detail-next-tab")
 	k:render(1300, 760, 103)
 	local texts = page_texts(k)
 	t.has(texts, "PORT")
@@ -821,9 +821,9 @@ t.test("the processes are asked for while they are looked at, and again after a 
 	k:key("down")
 	k:key("enter")
 	k:render(1300, 760, 102)
-	k:key("]")
-	k:key("]")
-	k:key("]")
+	k:command("detail-next-tab")
+	k:command("detail-next-tab")
+	k:command("detail-next-tab")
 	k:render(1300, 760, 103)
 	t.eq(#k:calls_of("processes"), 1)
 	k:answer(
@@ -851,15 +851,15 @@ t.test("a container with thousands of processes and a variable of a megabyte sta
 		detail.env[#detail.env + 1] = { key = "V" .. n, value = "v" }
 	end
 	k:answer("detail", detail)
-	k:key("]")
-	k:key("]")
+	k:command("detail-next-tab")
+	k:command("detail-next-tab")
 	k:render(1300, 760, 103)
 	t.ok(kit.count(k.root) < 20000, "elements: " .. kit.count(k.root))
 	for _, text in ipairs(page_texts(k)) do
 		t.ok(#text < 65536, "a line of text is cut: " .. #text)
 	end
 	t.has(page_texts(k), "and 101 more", "the variables that do not fit are counted")
-	k:key("]")
+	k:command("detail-next-tab")
 	k:render(1300, 760, 104)
 	local rows = {}
 	for n = 1, 5000 do

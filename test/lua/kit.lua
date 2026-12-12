@@ -478,6 +478,11 @@ function Kit:key(name, mods)
 	return self:event({ type = "key", key = name, mods = mods or {} })
 end
 
+-- A command of the page, as the host tells it when its keys are pressed or it is asked for.
+function Kit:command(id)
+	return self:event({ type = "command", id = id })
+end
+
 -- A click on the element named `id`: the pointer is over it when it goes down and when it comes up.
 function Kit:click(id, button, mods)
 	self.hit_id = id

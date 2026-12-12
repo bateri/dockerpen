@@ -54,3 +54,6 @@ pep9pq  button "shop-mailer-1 exited with code 1"
 s1cv2b  button "Close" [keys "esc"]
 fields:
 px62tc  field "Filter images"
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

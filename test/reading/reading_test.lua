@@ -334,3 +334,53 @@ test("a container's row lists its verbs, and one done on it is done for that con
 	assert(sent and sent.params.action == "restart", "the page asked the program to restart")
 	assert(sent.params.ids[1] == data.id("a"), "and the container the row is of")
 end)
+
+-- The detail's tabs go by `[` and `]` and by `8` and `9`, each on every keyboard the check holds a page
+-- to: a Turkish Q types `[` and `]` with ⌥8 and ⌥9. The logs are the second tab, and only they say a line.
+local LOG_LINE = "GET /api/orders/34 200"
+local function on_logs(page)
+	page:push("logs", data.log_batch(1, 60))
+	rest(page)
+	return string.find(page.raw:reading(), LOG_LINE, 1, true) ~= nil
+end
+
+for _, layout in { "us", "turkish-q" } do
+	for _, keys in { { next = "]", previous = "[" }, { next = "9", previous = "8" } } do
+		test("the detail's tabs go by " .. keys.previous .. " and " .. keys.next .. " on " .. layout, function()
+			local page = open()
+			page:press("down")
+			page:press("enter")
+			rest(page)
+			assert(not on_logs(page), "the overview is the first tab")
+			page:press(keys.next, { layout = layout })
+			rest(page)
+			assert(on_logs(page), keys.next .. " goes to the logs")
+			page:press(keys.previous, { layout = layout })
+			rest(page)
+			assert(not on_logs(page), keys.previous .. " goes back to the overview")
+		end)
+	end
+end
+
+-- A key a field takes is the field's: `8`, `9`, `[` and `]` typed in a log's search go into it and leave the
+-- tab where it is, and the field keeps the keyboard.
+for _, layout in { "us", "turkish-q" } do
+	test("the keys of the tabs are text in a log's search on " .. layout, function()
+		local page = open()
+		page:press("down")
+		page:press("enter")
+		rest(page)
+		page:press("l")
+		rest(page)
+		assert(on_logs(page), "the logs are in front")
+		page:press("/")
+		rest(page)
+		for _, keys in { "8", "9", "[", "]" } do
+			page:press(keys, { layout = layout })
+		end
+		rest(page)
+		assert(on_logs(page), "the tab stayed where it was")
+		local reading = page.raw:reading()
+		assert(string.find(reading, "89[]", 1, true), "the words are in the field: " .. reading)
+	end)
+end

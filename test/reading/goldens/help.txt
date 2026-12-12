@@ -70,3 +70,6 @@ fg3e22  dialog "Keyboard shortcuts"
           text "f"
 scrolls:
 q2zhat  scroll 0% (at the top)
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

@@ -126,7 +126,8 @@ keys do where you are, and `?` lists them all.
 | `space`, `a`, `A`          | mark (to act on many), mark all, none; a project row is all of its own |
 | `s` `r` `p`                | start or stop, restart, pause or resume                                |
 | `e`, `F`                   | a shell in the container, its logs as they come: in the terminal       |
-| `l`, `i`, `[` `]`          | logs, inspect, previous and next tab                                   |
+| `l`, `i`                   | logs, inspect                                                          |
+| `[` `]`, `8` `9`           | the detail's previous and next tab                                     |
 | `Tab`                      | the list or the detail                                                 |
 | `K`, `d`, `z`              | kill, remove (both ask first), take back the last stop                 |
 | `/`, `f`, `P`, `o`         | filter, next filter, group by compose project, sort                    |

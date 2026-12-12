@@ -299,17 +299,21 @@ local function container_actions(key, g)
 	return true
 end
 
+-- The tab of the detail before (`delta` -1) or after (1) the one shown: the commands of the page,
+-- whose keys are `[` and `]`, and `8` and `9`.
+function keys.detail_tab(delta)
+	if S.open == nil then
+		return false
+	end
+	go.tab(step(TABS, S.tab, delta, "id").id)
+	return true
+end
+
 -- Keys of the containers.
 function keys.containers(key, mods, g)
 	local in_detail = S.open ~= nil and (S.focus == "detail" or not g.beside)
 	if S.open then
-		if key == "[" then
-			go.tab(step(TABS, S.tab, -1, "id").id)
-			return true
-		elseif key == "]" then
-			go.tab(step(TABS, S.tab, 1, "id").id)
-			return true
-		elseif key == "escape" then
+		if key == "escape" then
 			go.close()
 			return true
 		elseif key == "tab" then

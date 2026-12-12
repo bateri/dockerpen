@@ -142,3 +142,6 @@ fields:
 px62tc  field "Find in logs"
 scrolls:
 nzejwm  scroll 100% (at the bottom)
+commands:
+  "Previous tab of the details" [[, 8]
+  "Next tab of the details" [], 9]

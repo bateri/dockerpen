@@ -25,3 +25,6 @@ fields:
 px62tc  field "Type a command, a container or an image"
 scrolls:
 bj3det  scroll 0% (at the top)
+commands:
+  "Previous tab of the details" [[, 8] (disabled)
+  "Next tab of the details" [], 9] (disabled)

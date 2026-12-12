@@ -7,6 +7,10 @@ change what the previous one did.
 
 ## [Unreleased]
 
+### Added
+
+- **Previous and next tab of the details have a second pair of keys, `8` and `9`**, and `[` and `]` work on a keyboard that types them with `⌥` (a Turkish one: `⌥8` and `⌥9`), where they did not.
+
 ### Fixed
 
 - **Cards and boxes are the size they were in the newest bateri.** They grew by two points there, so the last
