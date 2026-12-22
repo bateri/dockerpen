@@ -3,12 +3,14 @@
 -- in it is what is looked for (`S.query`, as for any list).
 
 local lib_fmt = require("../lib/fmt")
+local lib_kit = require("../lib/kit")
 local lib_sizes = require("../lib/sizes")
 local model_act = require("./act")
 local model_nav = require("./nav")
 local model_rows = require("./rows")
 local model_state = require("./state")
 local fmt = lib_fmt.fmt
+local b = lib_kit.b
 local FILTERS, SECTIONS = lib_sizes.FILTERS, lib_sizes.SECTIONS
 local act = model_act.act
 local ask_clean, ask_pull, go, step = model_nav.ask_clean, model_nav.ask_pull, model_nav.go, model_nav.step
@@ -179,7 +181,7 @@ local function container_commands()
 			icon = "copy",
 			keys = "y",
 			run = function()
-				S.copy = one.id
+				b.copy(one.id)
 			end,
 		})
 	end
@@ -411,9 +413,9 @@ function palette.shown()
 	return list
 end
 
+-- Opens it. Its words are typed in the host's field, which who opens it gives the keyboard.
 function palette.open()
 	S.palette = { active = 1, opened = S.now }
-	S.want_field = true
 	bump()
 end
 

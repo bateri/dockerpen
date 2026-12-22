@@ -29,6 +29,10 @@ function M.calls(session)
 
 	-- What the page shows first.
 	calls.boot = call.new(params.nothing, function()
+		-- A view shown again after a command asks this before the program has heard how the command ended.
+		if session.away then
+			session.away:wait()
+		end
 		local returned, focus, section = session.returned, session.focus, session.section
 		session.returned, session.focus, session.section = nil, nil, nil
 		local failed = session.handoff_failed

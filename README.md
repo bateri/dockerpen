@@ -16,8 +16,9 @@ line puts the newest release in `~/.local/bin`, after checking it against the re
 curl -fsSL https://raw.githubusercontent.com/bateri/dockerpen/main/install.sh | sh
 ```
 
-To see the interface you need a terminal that hosts pencere views: [bateri](https://github.com/bateri/bateri), from its 0.23. In
-any other terminal dockerpen prints the containers as text.
+To see the interface you need a terminal that hosts pencere views and opens `lua` 0.2 pages: a
+recent [bateri](https://github.com/bateri/bateri). In any other terminal dockerpen prints the
+containers as text.
 
 It is made for macOS on Apple silicon and for Linux on `arm64` and `x86_64`
 (`DOCKERPEN_VERSION=0.3.0` takes a version, `DOCKERPEN_INSTALL=<dir>` another directory). The files
@@ -106,9 +107,6 @@ toast wherever you are.
 - It is not an MCP server any more: the Node program of dockerpen 0.2 was one, and `show_docker`
   and the tools a model could call (`list_containers`, `container_logs`, `disk_usage`) are not in
   this one. `dockerpen --text` prints the containers for whatever wants them as text.
-- It does not open a published port in the browser, and has no command palette: a page of the
-  kit can ask its terminal to pop up a menu, to copy and to give it a text field, and not to open
-  a link or to hold two fields.
 - Lines of a log are one line each, cut at the edge of the pane: `⇧→` reads them further to the
   right.
 
@@ -130,7 +128,8 @@ keys do where you are, and `?` lists them all.
 | `[` `]`, `8` `9`           | the detail's previous and next tab                                     |
 | `Tab`                      | the list or the detail                                                 |
 | `K`, `d`, `z`              | kill, remove (both ask first), take back the last stop                 |
-| `/`, `f`, `P`, `o`         | filter, next filter, group by compose project, sort                    |
+| `/`, `f`, `P`              | filter, next filter, group by compose project                          |
+| `o`                        | open the published port, in what your terminal opens links with        |
 | `y`, `.`                   | copy the id, the menu of the row                                       |
 | `u`, `c`                   | pull an image, clean up                                                |
 | `⌃C`                       | quit                                                                   |

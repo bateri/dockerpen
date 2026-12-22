@@ -10,9 +10,9 @@ local model_palette = require("../model/palette")
 local model_rows = require("../model/rows")
 local model_state = require("../model/state")
 local b, ui = lib_kit.b, lib_kit.ui
-local log_keys = input_keys.log_keys
+local focus_field, log_keys = input_keys.focus_field, input_keys.log_keys
 local act = model_act.act
-local is_up = model_containers.is_up
+local is_up, local_url = model_containers.is_up, model_containers.local_url
 local dialog = model_dialog.dialog
 local palette = model_palette.palette
 local DISK = model_disk.DISK
@@ -88,7 +88,7 @@ function mouse.click(id, mods)
 			act.terminal("shell", c)
 		elseif verb == "more" then
 			local rect = b.layout.bounds(id)
-			S.pending_menu = rect and { x = rect.x + rect.w - 216, y = rect.y + rect.h + 4 } or { x = 220, y = 160 }
+			go.menu(rect and { x = rect.x + rect.w - 216, y = rect.y + rect.h + 4 } or { x = 220, y = 160 })
 		end
 		bump()
 	elseif kind == "ga" then
@@ -149,6 +149,7 @@ function mouse.click(id, mods)
 		bump()
 	elseif id == "cmd" then
 		palette.open()
+		focus_field()
 	elseif id == "helpbtn" then
 		S.help = true
 		bump()
@@ -188,9 +189,7 @@ function mouse.click(id, mods)
 		keep_cursor("containers")
 	elseif id == "sort" then
 		local rect = b.layout.bounds("sort")
-		S.pending_menu = rect and { x = rect.x, y = rect.y + rect.h + 4, kind = "sort" }
-			or { x = 220, y = 160, kind = "sort" }
-		bump()
+		go.sort_menu(rect and { x = rect.x, y = rect.y + rect.h + 4 } or { x = 220, y = 160 })
 	elseif id == "act:pull" then
 		ask_pull()
 	elseif id == "act:clean" then
@@ -219,12 +218,12 @@ function mouse.click(id, mods)
 		elseif rest == "close" then
 			go.close()
 		elseif rest == "copyid" then
-			S.copy = c.id
+			b.copy(c.id)
 			toast.say("Copied the id", { kind = "success" })
 		elseif rest == "copyjson" then
 			local data = S.details[c.id] and S.details[c.id].data
 			if data then
-				S.copy = table.concat(data.lines, "\n")
+				b.copy(table.concat(data.lines, "\n"))
 				toast.say("Copied the JSON", { kind = "success" })
 			end
 		elseif rest == "labels" then
@@ -261,7 +260,7 @@ function mouse.click(id, mods)
 			for index = from, L.count do
 				lines[#lines + 1] = ansi.strip(L.texts[index])
 			end
-			S.copy = table.concat(lines, "\n")
+			b.copy(table.concat(lines, "\n"))
 			toast.say("Copied " .. fmt.count(#lines, "line"), { kind = "success" })
 		elseif rest == "next" then
 			log_step_match(1)
@@ -274,14 +273,16 @@ function mouse.click(id, mods)
 		local data = S.open and S.details[S.open] and S.details[S.open].data
 		for _, entry in ipairs(data and data.env or {}) do
 			if entry.key == rest then
-				S.copy = entry.key .. "=" .. entry.value
+				b.copy(entry.key .. "=" .. entry.value)
 				toast.say("Copied " .. entry.key, { kind = "success" })
 			end
 		end
-	elseif kind == "copyport" or kind == "port" then
-		local url = "http://localhost:" .. rest
-		S.copy = url
-		toast.say("Copied " .. url, { kind = "info", body = "A page cannot open a link in a browser: paste it there." })
+	elseif kind == "port" then
+		b.open(local_url(rest))
+	elseif kind == "copyport" then
+		local url = local_url(rest)
+		b.copy(url)
+		toast.say("Copied " .. url, { kind = "success" })
 	elseif kind == "env" then
 		S.revealed_env[rest] = (not S.revealed_env[rest]) or nil
 	elseif kind == "layers" then

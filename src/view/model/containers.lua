@@ -79,12 +79,16 @@ local function display_name(c, grouped)
 	return c.name
 end
 
--- The address a container publishes a port at, as a browser is given it: the first port that has
--- a public side.
+-- The address of a published port (its public side), as a browser is given it.
+local function local_url(public)
+	return "http://localhost:" .. public
+end
+
+-- The address of the first port a container publishes.
 local function port_url(c)
 	for _, port in ipairs(c.ports or {}) do
 		if port.public then
-			return "http://localhost:" .. port.public
+			return local_url(port.public)
 		end
 	end
 	return nil
@@ -120,6 +124,7 @@ return {
 	failed = failed,
 	has_issue = has_issue,
 	is_up = is_up,
+	local_url = local_url,
 	name_of = name_of,
 	port_url = port_url,
 	state_of = state_of,

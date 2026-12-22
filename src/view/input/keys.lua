@@ -42,9 +42,11 @@ local S, bump, geometry = model_state.S, model_state.bump, model_state.geometry
 
 local keys = {}
 
-local function reply_field()
+-- Gives the keyboard to the host's field: what is typed goes into it from here on. The page is drawn again.
+local function focus_field()
 	S.typing = true
-	return { redraw = true, keyboard = { field = FIELD } }
+	b.focus(FIELD)
+	return true
 end
 
 -- A question is open: its keys. Where the host's field has the keyboard it takes the letters; what
@@ -56,7 +58,7 @@ function keys.dialog(key)
 		return true
 	elseif key == "enter" or key == "y" and d.kind ~= "pull" then
 		if not dialog.confirm() and d.kind == "pull" then
-			return reply_field()
+			return focus_field()
 		end
 		return true
 	elseif key == "up" or key == "k" then
@@ -69,7 +71,7 @@ function keys.dialog(key)
 		dialog.toggle(d.cursor)
 		return true
 	elseif key == "/" and d.field then
-		return reply_field()
+		return focus_field()
 	end
 	return false
 end
@@ -81,7 +83,7 @@ function keys.palette(key, mods)
 		palette.close()
 	elseif key == "enter" then
 		if not palette.run() then
-			return reply_field()
+			return focus_field()
 		end
 	elseif key == "down" or (mods and mods.control and key == "n") then
 		palette.move(1)
@@ -96,7 +98,7 @@ function keys.palette(key, mods)
 	elseif #key == 1 and not (mods and (mods.control or mods.command)) then
 		-- A letter after the field gave the keyboard back: the field has it again (this letter is
 		-- not in it: the host's field takes keys itself, and this one went to the page).
-		return reply_field()
+		return focus_field()
 	else
 		return nil
 	end
@@ -253,7 +255,7 @@ local function container_actions(key, g)
 		end
 	elseif key == "y" then
 		if c then
-			S.copy = c.id
+			b.copy(c.id)
 		end
 	elseif key == "K" then
 		act.kill_containers()
@@ -268,14 +270,9 @@ local function container_actions(key, g)
 		bump()
 		keep_cursor("containers")
 	elseif key == "o" then
-		-- A page cannot open a link: the address is copied, for the browser.
 		local url = c and port_url(c)
 		if url then
-			S.copy = url
-			toast.say(
-				"Copied " .. url,
-				{ kind = "info", body = "A page cannot open a link in a browser: paste it there." }
-			)
+			b.open(url)
 		elseif c then
 			toast.say(c.name .. " publishes no port", { kind = "info" })
 		end
@@ -292,7 +289,7 @@ local function container_actions(key, g)
 		if rect then
 			at = { x = rect.x + 40, y = rect.y + rect.h }
 		end
-		S.pending_menu = at
+		go.menu(at)
 	else
 		return nil
 	end
@@ -387,7 +384,7 @@ function keys.plain(key, mods, g)
 			go.update_image(row.id)
 		end
 	elseif key == "y" and row and section ~= "activity" then
-		S.copy = section == "images" and (row.item.tags[1] or row.id) or (row.item.name or row.id)
+		b.copy(section == "images" and (row.item.tags[1] or row.id) or (row.item.name or row.id))
 		toast.say("Copied the name", { kind = "success" })
 	elseif key == "left" and section == "images" then
 		go.layers(nil)
@@ -411,7 +408,7 @@ function keys.plain(key, mods, g)
 		end
 	elseif key == "." then
 		local rect = row and b.layout.bounds("row:" .. row.id)
-		S.pending_menu = rect and { x = rect.x + 40, y = rect.y + rect.h } or { x = 220, y = 160 }
+		go.menu(rect and { x = rect.x + 40, y = rect.y + rect.h } or { x = 220, y = 160 })
 	else
 		return nil
 	end
@@ -441,7 +438,7 @@ function keys.system(key)
 	return true
 end
 
--- A key, as the page reads it. Gives what the page replies: true when something changed.
+-- A key, as the page reads it. Whether something changed.
 function keys.press(key, mods)
 	local g = geometry()
 	if S.dialog then
@@ -463,14 +460,14 @@ function keys.press(key, mods)
 	end
 	if mods and mods.control and not mods.alt and not mods.command and key == "k" then
 		palette.open()
-		return true
+		return focus_field()
 	end
 	if mods and (mods.control or mods.alt or mods.command) then
 		return nil
 	end
 	if key == ":" then
 		palette.open()
-		return true
+		return focus_field()
 	end
 	if key == "R" then
 		for _, section in ipairs({ "images", "volumes", "networks", "system" }) do
@@ -504,7 +501,7 @@ function keys.press(key, mods)
 		end
 	end
 	if key == "/" and field_context(g) then
-		return reply_field()
+		return focus_field()
 	end
 	if S.section == "containers" then
 		return keys.containers(key, mods, g)
@@ -515,8 +512,7 @@ function keys.press(key, mods)
 end
 
 return {
+	focus_field = focus_field,
 	keys = keys,
 	log_keys = log_keys,
-	reply_field = reply_field,
-	scroll_by = scroll_by,
 }

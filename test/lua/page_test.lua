@@ -1684,6 +1684,34 @@ t.test("the keys ask the host to scroll the log: lines at once, a page over a mo
 	t.eq(k.asks[#k.asks].animate, true, "a page, as the Mac's views go one")
 end)
 
+t.test("the published port of a container is opened, and the button beside it copies its address", function()
+	local k = opened()
+	local address = "http://localhost:3000"
+	k:key("down")
+	local reply = k:key("o")
+	t.eq(reply.open, { url = address, outside = false }, "in what the person chose for addresses")
+	t.eq(reply.copy, nil, "and nothing is copied")
+	k:key("enter")
+	k:render(1300, 760, 102)
+	k:answer("detail", data.detail)
+	k:render(1300, 760, 102.5)
+	t.eq(k:click("port:3000").open, { url = address, outside = false }, "the Open button of its row")
+	reply = k:click("copyport:3000")
+	t.eq(reply.copy, address)
+	t.eq(reply.open, nil, "copying opens nothing")
+	k:render(1300, 760, 103)
+	t.has(page_texts(k), "Copied " .. address)
+end)
+
+t.test("a container that publishes no port has nothing to open, and says so", function()
+	local k = opened()
+	k:key("down")
+	k:key("down")
+	t.eq(k:key("o").open, nil)
+	k:render(1300, 760, 102)
+	t.has(page_texts(k), "shop-db-1 publishes no port")
+end)
+
 -- The place of the line of a menu the page asked for that says `title`.
 local function line_of(menu, title)
 	for index, entry in ipairs(menu.entries) do

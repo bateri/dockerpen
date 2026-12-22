@@ -5,6 +5,7 @@ local t = require("t")
 
 require("parse_test")
 require("feed_test")
+require("handoff_test")
 require("page_test")
 
 t.run()

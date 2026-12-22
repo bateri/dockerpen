@@ -12,7 +12,7 @@ local model_net = require("./net")
 local model_rows = require("./rows")
 local model_state = require("./state")
 local model_toast = require("./toast")
-local ui = lib_kit.ui
+local b = lib_kit.b
 local FILTERS, LOG_TAIL, SECTIONS, SIZE, TABS =
 	lib_sizes.FILTERS, lib_sizes.LOG_TAIL, lib_sizes.SECTIONS, lib_sizes.SIZE, lib_sizes.TABS
 local reveal = lib_virtual.reveal
@@ -384,25 +384,28 @@ local function ask_clean(preset)
 	act.prune(preset)
 end
 
--- The menu of the row the cursor is on, at `at`. What a line does is in the line (`run`): the kit
--- tells the pick with the table of the line of the menu the person was shown, which is not always
--- the one asked for last (one is shown at a time).
-local function row_menu(at)
+-- Shows the menu of what the list of containers is sorted by, at `at`. What a line of a menu does is in
+-- the line (`run`): the kit tells the pick with the table of the line of the menu the person was shown,
+-- which is not always the one asked for last (one is shown at a time).
+function go.sort_menu(at)
+	local entries = {}
+	for _, how in ipairs(SORTS) do
+		entries[#entries + 1] = {
+			title = (S.sort == how and "✓ " or "   ") .. SORT_LABELS[how],
+			enabled = true,
+			run = function()
+				S.sort = how
+				bump()
+			end,
+		}
+	end
+	b.menu({ at = at, entries = entries })
+end
+
+-- Shows the menu of the row the cursor is on, at `at`, where it has one.
+function go.menu(at)
 	local section = S.section
 	local entries = {}
-	if at.kind == "sort" then
-		for _, how in ipairs(SORTS) do
-			entries[#entries + 1] = {
-				title = (S.sort == how and "✓ " or "   ") .. SORT_LABELS[how],
-				enabled = true,
-				run = function()
-					S.sort = how
-					bump()
-				end,
-			}
-		end
-		return { at = { x = at.x, y = at.y }, entries = entries }
-	end
 	local function item(title, key, enabled, fn)
 		entries[#entries + 1] = { title = title, keys = key, enabled = enabled ~= false, run = fn }
 	end
@@ -412,7 +415,7 @@ local function row_menu(at)
 	if section == "containers" then
 		local c = current_container()
 		if c == nil then
-			return nil
+			return
 		end
 		local up = is_up(c)
 		item(up and "Stop" or "Start", "s", true, act.toggle)
@@ -438,7 +441,7 @@ local function row_menu(at)
 		end)
 		line()
 		item("Copy the id", "y", true, function()
-			S.copy = c.id
+			b.copy(c.id)
 		end)
 		line()
 		item("Kill", "K", up, act.kill_containers)
@@ -446,7 +449,7 @@ local function row_menu(at)
 	elseif section == "images" or section == "volumes" or section == "networks" then
 		local row = cursor_row(section)
 		if row == nil then
-			return nil
+			return
 		end
 		if section == "images" then
 			item(S.layer_open == row.id and "Hide layers" or "Show layers", "⏎", true, function()
@@ -458,9 +461,9 @@ local function row_menu(at)
 			act.remove_listed(section)
 		end)
 	else
-		return nil
+		return
 	end
-	return { at = { x = at.x, y = at.y }, entries = entries }
+	b.menu({ at = at, entries = entries })
 end
 
 -- Updates an image: pulls what its first tag names again.
@@ -484,7 +487,6 @@ return {
 	go = go,
 	persist = persist,
 	restore = restore,
-	row_menu = row_menu,
 	step = step,
 	sync = sync,
 }

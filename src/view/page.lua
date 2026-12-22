@@ -1,14 +1,7 @@
 -- (page entry: assembled from the old page; to be rewritten)
--- Asked of the kit before anything is used that an older one does not have: where it has not, a screen
--- that says so, and nothing else.
-local needs = require("./needs")
-if not needs.met() then
-	return needs.screen()
-end
 
 local lib_kept = require("./lib/kept")
 local lib_kit = require("./lib/kit")
-local parts_ui = require("./parts/ui")
 local input_keys = require("./input/keys")
 local input_mouse = require("./input/mouse")
 local lib_fmt = require("./lib/fmt")
@@ -29,7 +22,7 @@ local parts_status = require("./parts/status")
 local parts_overlays = require("./parts/overlays")
 local screens_logs = require("./screens/logs")
 local alpha, b, ui = lib_kit.alpha, lib_kit.b, lib_kit.ui
-local keys, reply_field, scroll_by = input_keys.keys, input_keys.reply_field, input_keys.scroll_by
+local focus_field, keys = input_keys.focus_field, input_keys.keys
 local mouse = input_mouse.mouse
 local fmt = lib_fmt.fmt
 local SIZE = lib_sizes.SIZE
@@ -39,8 +32,8 @@ local load_list, load_system = model_lists.load_list, model_lists.load_system
 local L, log_step_match, log_total = model_log.L, model_log.log_step_match, model_log.log_total
 -- The keys that go through what a log's search found while the words are in the field, and which way.
 local FIND_STEPS = { enter = 1, down = 1, up = -1 }
-local field_context, go, persist, restore, row_menu, sync =
-	model_nav.field_context, model_nav.go, model_nav.persist, model_nav.restore, model_nav.row_menu, model_nav.sync
+local field_context, go, persist, restore, sync =
+	model_nav.field_context, model_nav.go, model_nav.persist, model_nav.restore, model_nav.sync
 local net, why = model_net.net, model_net.why
 local index_of, keep_cursor, row_tops, rows_of =
 	model_rows.index_of, model_rows.keep_cursor, model_rows.row_tops, model_rows.rows_of
@@ -357,46 +350,25 @@ local function cursor_shape()
 	return "arrow"
 end
 
--- What the page says back to an input, as the reply the kit takes.
-local function answer(result)
-	local reply = {}
-	if type(result) == "table" then
-		reply = result
-	elseif result ~= nil then
-		reply.redraw = result == true
-	end
-	if S.copy then
-		reply.copy, S.copy = S.copy, nil
-	end
-	if S.pending_menu then
-		reply.menu = row_menu(S.pending_menu)
-		S.pending_menu = nil
-	end
-	if S.want_field then
-		S.want_field, S.typing = nil, true
-		reply.keyboard = { field = parts_ui.FIELD }
-	end
-	reply.cursor = cursor_shape()
-	persist()
-	sync()
-	return reply
-end
-
+-- What the person did: whether the page is worth drawing again.
 local function handle(event)
 	local kind = event.type
-	local result = nil
+	local frame = nil
 	if kind == "move" then
 		S.pointer = { x = event.x, y = event.y }
 		if ui.pressed == "split" then
 			-- The line between the list and a container is dragged: the container's side is what is
 			-- right of the pointer (the layout holds it to what both sides need).
 			S.detail_width = math.max(340, math.floor(S.width - event.x))
-			return { redraw = true, cursor = "resize_horizontal" }
+			frame = true
+		else
+			frame = ui:point(b.layout, event)
 		end
-		return { redraw = ui:point(b.layout, event), cursor = cursor_shape() }
+		b.cursor(cursor_shape())
+		return frame
 	elseif kind == "leave" then
 		S.pointer = nil
-		return { redraw = ui:point(b.layout, nil), cursor = "arrow" }
+		return ui:point(b.layout, nil)
 	elseif kind == "press" then
 		S.pointer = { x = event.x, y = event.y }
 		local hit = ui:press(b.layout, event)
@@ -404,22 +376,22 @@ local function handle(event)
 			S.typing = false
 		end
 		S.press_mods = event.mods
-		result = false
+		frame = false
 		if hit == "field" or hit == "field.room" then
-			result = reply_field()
+			frame = focus_field()
 		elseif event.button == "right" and hit and string.sub(hit, 1, 4) == "row:" then
 			mouse.click(hit, { shift = false })
-			S.pending_menu = { x = event.x, y = event.y }
-			result = true
+			go.menu({ x = event.x, y = event.y })
+			frame = true
 		elseif hit then
-			result = true
+			frame = true
 		end
 	elseif kind == "release" then
 		local clicked = ui:release(b.layout, event)
 		if clicked and event.button == "left" and clicked ~= "field" and clicked ~= "field.room" then
 			mouse.click(clicked, S.press_mods)
 		end
-		result = true
+		frame = true
 	elseif kind == "wheel" then
 		-- What of the wheel no box the host scrolls took: across, a log's lines move under it (they
 		-- are not a box that scrolls across).
@@ -430,7 +402,7 @@ local function handle(event)
 		if over_log and dx ~= 0 then
 			moved = shift_log(dx)
 		end
-		result = moved
+		frame = moved
 	elseif kind == "scrolled" then
 		-- The host scrolled boxes of the page, and moved the rows made with them (the kit makes a long
 		-- list again where what is in view comes near the end of them): a log is followed again once
@@ -448,11 +420,11 @@ local function handle(event)
 				moved = moved or L.follow ~= follow or L.new_since ~= new_since
 			end
 		end
-		result = moved
+		frame = moved
 	elseif kind == "key" then
 		if S.typing and S.palette and (event.key == "up" or event.key == "down") then
 			-- In the palette the arrows choose while the words stay in the field.
-			result = keys.palette(event.key, event.mods)
+			frame = keys.palette(event.key, event.mods)
 		elseif S.typing and S.field == "logs" and #L.matches > 0 and FIND_STEPS[event.key] then
 			-- In a log's search ⏎ and ↓ go to the next match, ⇧⏎ and ↑ to the one before, while the
 			-- words stay in the field. With nothing found they leave it, as they do elsewhere.
@@ -460,33 +432,34 @@ local function handle(event)
 			if event.key == "enter" and event.mods and event.mods.shift then
 				step = -1
 			end
-			result = log_step_match(step)
+			frame = log_step_match(step)
 		elseif S.typing then
 			-- A key the field gives the page (⏎, Esc, ⇥, an arrow): it leaves the field without a word,
 			-- and the next key is the page's.
 			S.typing = false
-			result = { redraw = true, keyboard = "page" }
+			b.focus()
+			frame = true
 		else
-			result = keys.press(event.key, event.mods)
+			frame = keys.press(event.key, event.mods)
 		end
 	elseif kind == "text" then
 		on_text(event.text)
-		result = true
+		frame = true
 	elseif kind == "focus" then
 		-- The person clicked into the field (or the keyboard left it of itself).
 		S.typing = event.field ~= nil
-		result = true
+		frame = true
 	elseif kind == "command" then
 		-- Done on an element by a screen reader or an agent, as a key or a press would have done it.
 		local cid = event.target and string.match(event.target, "^row:(.*)$")
 		if event.id == "detail-previous-tab" or event.id == "detail-next-tab" then
-			result = keys.detail_tab(event.id == "detail-next-tab" and 1 or -1)
+			frame = keys.detail_tab(event.id == "detail-next-tab" and 1 or -1)
 		elseif event.id == "dismiss" and S.palette then
 			model_palette.palette.close()
-			result = true
+			frame = true
 		elseif cid and S.by_id[cid] and (event.id == "toggle" or event.id == "restart" or event.id == "logs") then
 			mouse.click("ra:" .. event.id .. ":" .. cid)
-			result = true
+			frame = true
 		end
 	elseif kind == "menu" then
 		-- The line the person picked, in the table the page wrote for it.
@@ -494,9 +467,12 @@ local function handle(event)
 		if line and line.run then
 			line.run()
 		end
-		result = true
+		frame = true
 	end
-	return answer(result)
+	b.cursor(cursor_shape())
+	persist()
+	sync()
+	return frame
 end
 
 local function settle()

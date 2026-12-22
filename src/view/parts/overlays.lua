@@ -1,5 +1,5 @@
 -- What comes over the page: the question before something is done, the keys, the toasts, the jobs.
--- (The menu is the host's, and is asked for with a reply; the palette has its own part.)
+-- (The menu is the host's, and is asked for as it is wanted; the palette has its own part.)
 
 local lib_kit = require("../lib/kit")
 local lib_sizes = require("../lib/sizes")
@@ -222,7 +222,7 @@ local HELP = {
 			{ "Logs", { "l" } },
 			{ "Follow logs in the terminal", { "F" } },
 			{ "Inspect", { "i" } },
-			{ "Copy the published port's address", { "o" } },
+			{ "Open the published port", { "o" } },
 			{ "Copy the id", { "y" } },
 			{ "Kill", { "K" } },
 			{ "Remove", { "d" } },

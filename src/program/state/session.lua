@@ -46,6 +46,8 @@ function M.new(options)
 	self.focus = options.focus
 	-- Set by terminal/: the way to give the pane to a command, and what became of the last time.
 	self.desk = nil
+	-- While the pane is a command's: fired once what became of it is in the two below.
+	self.away = nil
 	self.returned = nil
 	self.handoff_failed = nil
 	-- The volumes' sizes when they were last counted, which is slow.

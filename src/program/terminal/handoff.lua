@@ -8,7 +8,7 @@
 -- plain values for api/ to tell the view.
 
 local pencere = require("pencere")
-local time = pencere.time
+local task, time = pencere.task, pencere.time
 
 local cli = require("docker.cli")
 
@@ -76,8 +76,18 @@ end
 
 -- The pane, handed to the command of `kind` for the container `id`: the view closes, the command
 -- has the terminal as if it had been started from the prompt, and when it ends the view is shown
--- again, where it was.
+-- again, where it was. The view may ask what became of it before `pencere.handoff` has told this
+-- program: `session.away` is what the asking waits on.
 function Handoff:run(kind, id, name)
+	local session = self.session
+	local settled = task.event()
+	session.away = settled
+	self:give(kind, id, name)
+	session.away = nil
+	settled:fire()
+end
+
+function Handoff:give(kind, id, name)
 	local session = self.session
 	local arguments, banner = KINDS[kind](id, name)
 	local argv = { "/bin/sh", "-c", 'printf "%s\\n" "$1"; shift; exec "$@"', "sh", banner, cli.command }

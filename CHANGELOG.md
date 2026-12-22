@@ -11,8 +11,14 @@ change what the previous one did.
 
 - **Previous and next tab of the details have a second pair of keys, `8` and `9`**, and `[` and `]` work on a keyboard that types them with `⌥` (a Turkish one: `⌥8` and `⌥9`), where they did not.
 
+### Changed
+
+- **`o` and a port's Open button open the published port**, in what you chose in bateri for links. They copied its address before; the copy button beside Open still does.
+- Needs a bateri that opens `lua` 0.2 pages.
+
 ### Fixed
 
+- The message that says how a shell or a followed log ended is no longer missing now and then when the page comes back.
 - **Cards and boxes are the size they were in the newest bateri.** They grew by two points there, so the last
   line of a container's overview (its limits) fell below the window, and the chosen filter, section or row
   moved the ones beside it by a point or two.
@@ -26,8 +32,7 @@ change what the previous one did.
   left out of what is read, and the dimmed part around them is not read (it was an unnamed button); the
   palette lists "Close". A container's row lists its Stop or Start, Restart and Logs for a screen reader or
   an agent to do on it. The sort button and the column heads no longer share a name, the boxes that mark a
-  row, the buttons that open an image's layers and the line that resizes the detail have one. A pencere
-  too old for this shows a screen that says to update bateri, instead of a page that does not run.
+  row, the buttons that open an image's layers and the line that resizes the detail have one.
 
 ## [0.6.1] - 2026-11-10
 
